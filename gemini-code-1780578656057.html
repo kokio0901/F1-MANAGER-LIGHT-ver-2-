@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>F1 MANAGER LIGHT</title>
+    <style>
+        :root { --f1-red: #e10600; --bg-dark: #05050a; --panel-bg: #11111b; --card-bg: #1a1a2e; --text-main: #f5f5f7; --accent-green: #00ff66; --accent-blue: #00d2ff; --accent-gold: #ffbc00; }
+        body { background-color: var(--bg-dark); color: var(--text-main); font-family: 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 12px; display: flex; flex-direction: column; height: 97vh; user-select: none; overflow: hidden; }
+        
+        #header-bar { display: flex; justify-content: space-between; align-items: center; background: var(--panel-bg); padding: 12px 24px; border-radius: 8px; border-bottom: 3px solid var(--f1-red); margin-bottom: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        
+        #main-container { display: flex; flex: 1; gap: 12px; overflow: hidden; }
+        .panel { background-color: var(--panel-bg); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(0,0,0,0.3); border: 1px solid #1f1f35; }
+
+        /* [Left Panel] Driver Control */
+        #left-panel { flex: 1.1; min-width: 350px; }
+        .driver-card { background: var(--card-bg); padding: 14px; border-radius: 6px; border-left: 5px solid #fff; margin-bottom: 10px; }
+        .driver-info-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; border-bottom: 1px solid #252538; padding-bottom: 8px; }
+
+        .gauge-section { margin-bottom: 12px; }
+        .gauge-label { font-size: 11px; color: #aaa; display: flex; justify-content: space-between; margin-bottom: 4px; font-weight: bold; }
+        .gauge-bar { background: #000; height: 8px; border-radius: 4px; overflow: hidden; }
+        .gauge-fill { height: 100%; transition: width 0.3s ease; }
+
+        .command-center { background: #0b0b14; border: 1px solid #2d2d48; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .radio-title { font-size: 11px; color: #8a8a9d; font-weight: bold; letter-spacing: 0.5px; }
+        .radio-log { height: 55px; font-size: 13px; color: var(--accent-gold); font-family: 'Courier New', monospace; line-height: 1.3; overflow-y: auto; border-bottom: 1px solid #2d2d48; margin-bottom: 4px; }
+        .radio-controls { display: grid; grid-template-columns: 1fr; gap: 6px; }
+        .radio-select { background: #25253d; color: #fff; border: 1px solid #444466; padding: 8px; font-size: 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .radio-select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* [Center Panel] Separated Telemetry */
+        #center-panel { flex: 1.8; min-width: 500px; gap: 10px; overflow-y: auto; }
+        .driver-telemetry-block { display: flex; flex-direction: column; flex: 1; min-height: 45%; background: #090911; border: 1px solid #22223b; border-radius: 6px; padding: 10px; }
+        .graph-row { display: flex; gap: 10px; flex: 1; margin-top: 5px; }
+        .graph-container { background: #040408; border: 1px solid #1a1a2e; border-radius: 4px; flex: 1; position: relative; padding: 8px; display: flex; flex-direction: column; }
+        .graph-title { font-size: 10px; font-weight: bold; color: #76768a; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        svg.line-chart { width: 100%; height: 100%; }
+        .chart-line { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .grid-line { stroke: #141424; stroke-width: 1; stroke-dasharray: 2,2; }
+        .axis-label { fill: #444455; font-size: 9px; font-family: monospace; }
+
+        /* [Right Panel] Timing & Commentary */
+        #right-panel { flex: 1; min-width: 320px; }
+        .standings-table { width: 100%; border-collapse: collapse; font-family: monospace; }
+        .standings-table th { background: #000; padding: 8px; font-size: 11px; color: #8a8a9d; text-align: left; }
+        .standings-table td { padding: 8px; border-bottom: 1px solid #1f1f35; font-size: 13px; }
+        #commentary-box { height: 140px; background: #050509; border: 1px solid #252538; border-radius: 4px; padding: 10px; overflow-y: auto; font-size: 12px; color: var(--accent-green); line-height: 1.5; font-family: monospace; margin-top: 10px; }
+
+        /* Global Classes */
+        .badge { display: inline-block; padding: 2px 5px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        .badge.S { background: #ef4444; color: #fff; }
+        .badge.M { background: #eab308; color: #000; }
+        .badge.H { background: #ffffff; color: #000; }
+        .action-btn { background: var(--f1-red); color: white; border: none; padding: 12px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        .action-btn:hover { background: #ff1e16; }
+
+        #modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.96); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: var(--panel-bg); padding: 30px; border-radius: 12px; width: 650px; text-align: center; border: 1px solid #333; }
+        .team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
+        .team-btn { padding: 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; text-align: left; padding-left: 15px; font-size: 13px; }
+        .tyre-select-grid { display: grid; gap: 15px; margin-top: 20px; text-align: left; }
+        .tyre-row { background: #1a1a2e; padding: 15px; border-radius: 8px; border: 1px solid #333; }
+        .tyre-btns { display: flex; gap: 10px; margin-top: 10px; }
+        .tyre-opt { flex: 1; padding: 10px; border: none; border-radius: 4px; cursor: pointer; opacity: 0.4; font-weight: bold; }
+        .tyre-opt.active { opacity: 1; border: 2px solid #fff; }
+    </style>
+</head>
+<body>
+
+    <div id="header-bar">
+        <div style="font-size: 20px; font-weight: bold; color: var(--f1-red); letter-spacing: 1px;">F1 MANAGER LIGHT</div>
+        <div style="font-size: 16px; font-weight: bold;" id="lap-counter">LAP -- / 50</div>
+        <button class="action-btn" style="padding: 6px 15px; font-size: 11px;" onclick="location.reload()">RESET SESSION</button>
+    </div>
+
+    <div id="main-container">
+        <div class="panel" id="left-panel">
+            <h3 style="margin-top:0; font-size: 14px; color: #8a8a9d; border-bottom: 1px solid #252538; padding-bottom: 6px;">DRIVER CONTROL</h3>
+            <div id="drivers-console-area" style="flex: 1; overflow-y: auto;"></div>
+        </div>
+
+        <div class="panel" id="center-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #252538; padding-bottom: 4px;">
+                <h3 style="margin-top:0; font-size: 13px; color: #8a8a9d;">LIVE TELEMETRY (LAP 1 - 50)</h3>
+                <button class="action-btn" id="race-start-btn" style="display: none; padding: 4px 12px; font-size: 11px;">COMMENCE RACE</button>
+            </div>
+            
+            <div class="driver-telemetry-block">
+                <div style="font-size: 12px; font-weight: bold; color: #ff0033;" id="p1-graph-title">1ST DRIVER TELEMETRY</div>
+                <div class="graph-row">
+                    <div class="graph-container">
+                        <div class="graph-title">TYRE LIFE (0-100%)</div>
+                        <svg class="line-chart" id="svg-tyre-p1"></svg>
+                    </div>
+                    <div class="graph-container">
+                        <div class="graph-title">ERS ENERGY (0-100%)</div>
+                        <svg class="line-chart" id="svg-ers-p1"></svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="driver-telemetry-block">
+                <div style="font-size: 12px; font-weight: bold; color: #00a2ff;" id="p2-graph-title">2ND DRIVER TELEMETRY</div>
+                <div class="graph-row">
+                    <div class="graph-container">
+                        <div class="graph-title">TYRE LIFE (0-100%)</div>
+                        <svg class="line-chart" id="svg-tyre-p2"></svg>
+                    </div>
+                    <div class="graph-container">
+                        <div class="graph-title">ERS ENERGY (0-100%)</div>
+                        <svg class="line-chart" id="svg-ers-p2"></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" id="right-panel">
+            <h3 style="margin-top:0; font-size: 14px; color: #8a8a9d; border-bottom: 1px solid #252538; padding-bottom: 6px;">LIVE INTERVALS</h3>
+            <div style="flex: 1; overflow-y: auto;">
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th style="width:25px;">P</th>
+                            <th style="width:3px; padding:0;"></th>
+                            <th>DRV</th>
+                            <th>TYRE</th>
+                            <th style="text-align:right;">GAP</th>
+                        </tr>
+                    </thead>
+                    <tbody id="standings-body"></tbody>
+                </table>
+            </div>
+            <div id="commentary-box"></div>
+        </div>
+    </div>
+
+    <div id="modal-overlay">
+        <div class="modal-content" id="modal-inner">
+            <h2 id="modal-title">CONSTRUCTOR SELECTION</h2>
+            <div class="team-grid" id="team-grid"></div>
+            <div id="tyre-select-screen" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const driverLineup = [
+            { id: "VER", name: "M. Verstappen", team: "Red Bull", color: "#061d43", perfBase: 0.00 },
+            { id: "NOR", name: "L. Norris", team: "McLaren", color: "#ff8700", perfBase: 0.02 },
+            { id: "LEC", name: "C. Leclerc", team: "Ferrari", color: "#e10600", perfBase: 0.03 },
+            { id: "PIA", name: "O. Piastri", team: "McLaren", color: "#ff8700", perfBase: 0.05 },
+            { id: "HAM", name: "L. Hamilton", team: "Ferrari", color: "#e10600", perfBase: 0.06 },
+            { id: "RUS", name: "G. Russell", team: "Mercedes", color: "#00a19c", perfBase: 0.08 },
+            { id: "ANT", name: "K. Antonelli", team: "Mercedes", color: "#00a19c", perfBase: 0.15 },
+            { id: "SAI", name: "C. Sainz", team: "Williams", color: "#005aff", perfBase: 0.18 },
+            { id: "ALO", name: "F. Alonso", team: "Aston Martin", color: "#006f62", perfBase: 0.22 },
+            { id: "PER", name: "S. Perez", team: "Red Bull", color: "#061d43", perfBase: 0.25 },
+            { id: "ALB", name: "A. Albon", team: "Williams", color: "#005aff", perfBase: 0.28 },
+            { id: "STR", name: "L. Stroll", team: "Aston Martin", color: "#006f62", perfBase: 0.35 },
+            { id: "GAS", name: "P. Gasly", team: "Alpine", color: "#0090ff", perfBase: 0.38 },
+            { id: "TSU", name: "Y. Tsunoda", team: "RB", color: "#6699ff", perfBase: 0.40 },
+            { id: "HUL", name: "N. Hulkenberg", team: "Kick Sauber", color: "#52e252", perfBase: 0.42 },
+            { id: "LAW", name: "L. Lawson", team: "RB", color: "#6699ff", perfBase: 0.45 },
+            { id: "COL", name: "F. Colapinto", team: "Alpine", color: "#0090ff", perfBase: 0.48 },
+            { id: "OCO", name: "E. Ocon", team: "Haas", color: "#ffffff", perfBase: 0.50 },
+            { id: "MAG", name: "K. Magnussen", team: "Haas", color: "#ffffff", perfBase: 0.52 },
+            { id: "BOR", name: "G. Bortoleto", team: "Kick Sauber", color: "#52e252", perfBase: 0.55 }
+        ];
+
+        let playerTeam = "";
+        let drivers = [];
+        let playerDrivers = [];
+        let isLive = false;
+        let currentLap = 1;
+        let lastStandingsUpdate = 0;
+        const totalLaps = 50; 
+        const baseLapTime = 60.0;
+        
+        let telemetryHistory = { tyre: [[], []], ers: [[], []] }; 
+        const graphColors = ["#ff0033", "#00a2ff"]; 
+
+        function initGame() {
+            const grid = document.getElementById('team-grid');
+            const uniqueTeams = [...new Set(driverLineup.map(d => d.team))];
+            uniqueTeams.forEach(team => {
+                const btn = document.createElement('button');
+                btn.className = 'team-btn';
+                let sample = driverLineup.find(d => d.team === team);
+                btn.style.backgroundColor = sample.color;
+                if(team === "Haas") btn.style.color = "#000";
+                btn.innerText = team;
+                btn.onclick = () => selectTeam(team);
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectTeam(team) {
+            playerTeam = team;
+            drivers = driverLineup.map((d, idx) => {
+                let style = 'Balanced';
+                if (idx % 3 === 0) style = 'Aggressive';
+                if (idx % 3 === 2) style = 'Conservative';
+
+                return {
+                    ...d, 
+                    performance: d.perfBase, 
+                    progress: 1.0, 
+                    tyreWear: 100, 
+                    tyreType: 'M',
+                    battery: 100, 
+                    paceMode: 'Normal', 
+                    status: 'Track', 
+                    pitRequest: false,
+                    radioLog: "Awaiting strategic orders.", 
+                    isPlayer: d.team === playerTeam, 
+                    lastRecordedLap: 0,
+                    aiStyle: style,
+                    pitTimer: 0
+                };
+            });
+            playerDrivers = drivers.filter(d => d.isPlayer);
+            showTyreSelection();
+        }
+
+        function showTyreSelection() {
+            const inner = document.getElementById('modal-inner');
+            inner.innerHTML = `<h2 style="margin:0;">PRE-RACE STRATEGY</h2><p style="color:#aaa;">Select starting compounds for your drivers (50 LAPS RACE)</p>
+            <div class="tyre-select-grid"></div><button class="action-btn" style="width:100%; margin-top:20px;" onclick="startRaceSession()">CONFIRM & START RACE</button>`;
+            
+            const grid = inner.querySelector('.tyre-select-grid');
+            playerDrivers.forEach((d, idx) => {
+                const row = document.createElement('div');
+                row.className = 'tyre-row';
+                row.innerHTML = `<div style="font-weight:bold; color:${graphColors[idx]};">${d.name} (${idx === 0 ? 'First Driver' : 'Second Driver'})</div>
+                <div class="tyre-btns">
+                    <button class="tyre-opt badge S" onclick="setInitialTyre(${idx}, 'S', this)">SOFT</button>
+                    <button class="tyre-opt badge M active" onclick="setInitialTyre(${idx}, 'M', this)">MEDIUM</button>
+                    <button class="tyre-opt badge H" onclick="setInitialTyre(${idx}, 'H', this)">HARD</button>
+                </div>`;
+                grid.appendChild(row);
+            });
+        }
+
+        function setInitialTyre(pIdx, type, btn) {
+            playerDrivers[pIdx].tyreType = type;
+            const btns = btn.parentElement.querySelectorAll('.tyre-opt');
+            btns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function startRaceSession() {
+            document.getElementById('modal-overlay').style.display = 'none';
+            drivers.forEach(d => {
+                d.qualiTime = 58.0 + d.performance + (Math.random() * 0.12 - 0.06); 
+                if(!d.isPlayer) d.tyreType = ['S','M','H'][Math.floor(Math.random()*3)];
+            });
+            drivers.sort((a,b) => a.qualiTime - b.qualiTime);
+            
+            drivers.forEach((d, idx) => d.progress = 1.0 - (idx * (0.1 / baseLapTime)));
+
+            playerDrivers.forEach((d, i) => {
+                telemetryHistory.tyre[i].push({ lap: 1, val: 100 });
+                telemetryHistory.ers[i].push({ lap: 1, val: 100 });
+                d.lastRecordedLap = 1;
+            });
+
+            initUI();
+            document.getElementById('race-start-btn').style.display = 'block';
+            document.getElementById('race-start-btn').onclick = () => {
+                document.getElementById('race-start-btn').style.display = 'none';
+                isLive = true;
+                addCommentary("그랑프리가 시작되었습니다! 교착 상황이 긴밀하게 유지됩니다.");
+                setInterval(raceLoop, 100);
+            };
+        }
+
+        function initUI() {
+            const consoleArea = document.getElementById('drivers-console-area');
+            consoleArea.innerHTML = "";
+            playerDrivers.forEach((d, idx) => {
+                const card = document.createElement('div');
+                card.className = 'driver-card';
+                card.style.borderColor = graphColors[idx];
+                
+                card.innerHTML = `
+                    <div class="driver-info-header">
+                        <div>
+                            <div style="font-weight:bold; font-size:16px; color:#ffffff;">${d.name} <span style="font-size:11px; color:#888;">[${idx===0?'1st':'2nd'}]</span></div>
+                            <div style="font-size:11px; color:#aaa; margin-top:2px; font-weight:bold;">${d.team} RACING</div>
+                        </div>
+                        <span class="badge ${d.tyreType}" id="badge-${d.id}" style="font-size:12px; padding:4px 8px;">${d.tyreType}</span>
+                    </div>
+                    <div class="gauge-section">
+                        <div class="gauge-label"><span>TYRE LIFE</span><span id="txt-tyre-${d.id}">100%</span></div>
+                        <div class="gauge-bar"><div class="gauge-fill" id="fill-tyre-${d.id}" style="width:100%; background:var(--accent-green);"></div></div>
+                    </div>
+                    <div class="gauge-section">
+                        <div class="gauge-label"><span>ERS ENERGY</span><span id="txt-ers-${d.id}">100%</span></div>
+                        <div class="gauge-bar"><div class="gauge-fill" id="fill-ers-${d.id}" style="width:100%; background:var(--accent-blue);"></div></div>
+                    </div>
+                    <div class="command-center">
+                        <div class="radio-title">DRIVER RADIO</div>
+                        <div class="radio-log" id="radio-log-${d.id}">"${d.radioLog}"</div>
+                        <div class="radio-controls">
+                            <select class="radio-select" id="ask-${d.id}" onchange="handleInquiry('${d.id}', this)">
+                                <option value="" disabled selected>Ask Driver...</option>
+                                <option value="car">How's the car condition?</option>
+                                <option value="tyre">Report tyre status.</option>
+                                <option value="gap">What's the gap ahead?</option>
+                                <option value="phys">How are you feeling?</option>
+                                <option value="sit">Race situation update.</option>
+                            </select>
+                            <select class="radio-select" id="order-${d.id}" onchange="handleOrder('${d.id}', this)">
+                                <option value="" disabled selected>Strategic Order...</option>
+                                <option value="box">BOX this lap</option>
+                                <option value="cancel-box">Cancel BOX request</option>
+                                <option value="swap">Swap with teammate</option>
+                                <option value="push">Full Push (Aggressive)</option>
+                                <option value="def">Hold position (Defensive)</option>
+                                <option value="ebat">Deploy ERS (Consume)</option>
+                                <option value="sbat">Recover ERS (Save)</option>
+                                <option value="etyre">Push Tyres (Burn)</option>
+                                <option value="styre">Conserve Tyres (Save)</option>
+                            </select>
+                        </div>
+                    </div>`;
+                consoleArea.appendChild(card);
+            });
+
+            document.getElementById('p1-graph-title').innerText = `${playerDrivers[0].id} TELEMETRY`;
+            document.getElementById('p2-graph-title').innerText = `${playerDrivers[1].id} TELEMETRY`;
+            
+            ["svg-tyre-p1", "svg-ers-p1", "svg-tyre-p2", "svg-ers-p2"].forEach(id => drawStaticGrid(id));
+            renderStandings();
+        }
+
+        function generateContextualRadio(driverId, queryType) {
+            const d = drivers.find(drv => drv.id === driverId);
+            let sorted = [...drivers].sort((a,b) => b.progress - a.progress);
+            let pos = sorted.indexOf(d) + 1;
+
+            switch(queryType) {
+                case "car":
+                    if(d.paceMode === 'Push') return "The car balance is fine, but we are burning resources quickly. Tell me when to back off.";
+                    return pos <= 5 ? "The balance feels perfect. We have the pace to fight at the front." : "Car feels heavy in dirty air. Need a clear track window.";
+                
+                case "tyre":
+                    if(d.tyreWear > 70) return `Compounds are in the sweet spot (${Math.floor(d.tyreWear)}%). Plenty of grip.`;
+                    if(d.tyreWear > 35) return `Degradation is kicking in (${Math.floor(d.tyreWear)}%). Left rear is starting to slide slightly.`;
+                    return `Tyres are completely gone (${Math.floor(d.tyreWear)}%)! Copy? Box me, I'm losing too much time!`;
+                
+                case "gap":
+                    if(pos === 1) return "No cars ahead, I'm just managing the clean air and controlling the delta.";
+                    let ahead = sorted[pos-2];
+                    let gap = (ahead.progress - d.progress) * baseLapTime;
+                    if(gap < 0.15) return `He's right there, within DRS! (${gap.toFixed(2)}s). Give me full power, I'll make the move.`;
+                    return `Gap to ${ahead.id} is around ${gap.toFixed(1)}s. He's matching my lap times right now.`;
+                
+                case "phys":
+                    return d.tyreWear < 35 ? "Adrenaline is high, but managing this sliding car is taking a lot of physical effort." : "100% focused. Feeling completely fine in the cockpit.";
+                
+                case "sit":
+                    if(pos <= 3) return `We are currently P${pos}! We are on for a podium finish, keep feeding me the data.`;
+                    if(pos <= 10) return `Stuck in P${pos}. We are securely in the points, but we need a clever undercut to move up.`;
+                    return `P${pos}. We are struggling out here. Strategy needs to be aggressive.`;
+            }
+            return "Copy, receiving you loud and clear.";
+        }
+
+        function handleInquiry(id, el) {
+            let msg = generateContextualRadio(id, el.value);
+            executeRadioTransmission(id, msg);
+            el.value = ""; 
+        }
+
+        function handleOrder(id, el) {
+            const d = drivers.find(drv => drv.id === id);
+            if(!d) return;
+
+            let msg = "";
+            switch(el.value) {
+                case "box": 
+                    d.pitRequest = true; 
+                    msg = "Copy that. Confirming box, box this lap."; 
+                    break;
+                case "cancel-box": 
+                    if(d.pitRequest) { 
+                        d.pitRequest = false; 
+                        msg = "Copy, staying out. Pit call canceled."; 
+                    } else { 
+                        msg = "Pit lane was not requested. Continuing out on track."; 
+                    }
+                    break;
+                case "swap": 
+                    msg = "Understood. Swapping positions with teammate safely."; 
+                    break;
+                case "push": 
+                    d.paceMode = 'Push'; 
+                    msg = "Copy, hammertime! Maximizing everything now."; 
+                    break;
+                case "def": 
+                    d.paceMode = 'Normal'; 
+                    msg = "Understood. Securing the line, making the car wide."; 
+                    break;
+                case "ebat": 
+                    d.paceMode = 'Push'; 
+                    msg = "Overtake button active. Emptying the battery."; 
+                    break;
+                case "sbat": 
+                    d.paceMode = 'Normal'; 
+                    msg = "Copy, harvesting energy. Switching ERS profile."; 
+                    break;
+                case "etyre": 
+                    msg = "Copy, using the core performance of the tyre."; 
+                    break;
+                case "styre": 
+                    msg = "Understood, dropping the corner entry speeds to save compounds."; 
+                    break;
+            }
+            
+            if(el.value === "swap") {
+                let mate = drivers.find(drv => drv.team === d.team && drv.id !== d.id);
+                if(mate) { 
+                    let temp = d.progress; 
+                    d.progress = mate.progress; 
+                    mate.progress = temp; 
+                }
+            }
+            
+            executeRadioTransmission(id, msg);
+            el.value = ""; 
+        }
+
+        function executeRadioTransmission(id, finalMessage) {
+            const logBox = document.getElementById(`radio-log-${id}`);
+            const askSelect = document.getElementById(`ask-${id}`);
+            const orderSelect = document.getElementById(`order-${id}`);
+            
+            if(!logBox) return;
+
+            askSelect.disabled = true; 
+            orderSelect.disabled = true;
+            logBox.innerText = "... (Radio Transmission...)";
+            logBox.style.color = "#ef4444";
+
+            setTimeout(() => {
+                logBox.innerText = `"${finalMessage}"`;
+                logBox.style.color = "var(--accent-gold)";
+                askSelect.disabled = false; 
+                orderSelect.disabled = false;
+            }, 1200);
+        }
+
+        function triggerPlayerPitMenu(driver) {
+            isLive = false; 
+            
+            const overlay = document.getElementById('modal-overlay');
+            const inner = document.getElementById('modal-inner');
+            overlay.style.display = 'flex';
+            
+            inner.innerHTML = `
+                <h2 style="margin:0; color:var(--f1-red);">${driver.id} PIT STOP - SELECT COMPOUND</h2>
+                <p style="color:#aaa; margin-bottom:20px;">타이어 컴파운드를 고르세요. 종류에 따라 페이스 가속율이 달라집니다.</p>
+                <div class="tyre-btns" style="flex-direction: column; gap:12px;">
+                    <button class="action-btn badge S" style="padding:15px; font-size:14px; opacity:1;" onclick="applyPlayerPitChoice('${driver.id}', 'S')">SOFT (-2.2s 가속 페이스 보너스, 16랩 수명)</button>
+                    <button class="action-btn badge M" style="padding:15px; font-size:14px; opacity:1; color:#000;" onclick="applyPlayerPitChoice('${driver.id}', 'M')">MEDIUM (-1.4s 균형 페이스 보너스, 25랩 수명)</button>
+                    <button class="action-btn badge H" style="padding:15px; font-size:14px; opacity:1; color:#000;" onclick="applyPlayerPitChoice('${driver.id}', 'H')">HARD (0.0s 표준 페이스, 32랩 수명)</button>
+                </div>
+            `;
+        }
+
+        function applyPlayerPitChoice(driverId, type) {
+            const d = drivers.find(drv => drv.id === driverId);
+            if(d) {
+                d.tyreType = type;
+                d.tyreWear = 100;
+                d.status = 'Pitting';
+                d.pitTimer = 10.0; 
+            }
+
+            document.getElementById('modal-overlay').style.display = 'none';
+            isLive = true; 
+            addCommentary(`${d.id} 선수가 피트스톱 작업을 시작합니다. 컴파운드를 ${type}로 교체했습니다.`);
+        }
+
+        function raceLoop() {
+            if(!isLive) return;
+            const dt = 0.1;
+            const now = Date.now();
+            let sorted = [...drivers].sort((a,b) => b.progress - a.progress);
+
+            drivers.forEach(d => {
+                if (d.status === 'Pitting') {
+                    d.pitTimer -= dt;
+                    if(d.pitTimer <= 0) { 
+                        d.status = 'Track'; 
+                        d.lastRecordedLap = Math.floor(d.progress); 
+                        addCommentary(`${d.id} 선수가 피트 윈도우를 빠져나와 트랙에 복귀합니다.`);
+                    }
+                    return;
+                }
+
+                if (!d.isPlayer) {
+                    if (d.tyreWear < 30) {
+                        d.paceMode = 'Normal';
+                        if (d.tyreWear < 18) d.pitRequest = true; 
+                    } else if (d.battery > 75 && d.tyreWear > 40) {
+                        d.paceMode = 'Push';
+                    } else if (d.battery < 15) {
+                        d.paceMode = 'Normal';
+                    }
+                }
+
+                // ★ [타이어 수명 밸런스 조정 패치 코어] 요청하신 수명 기준 마모율 정밀 계산 공식
+                // Base 60초 기준 1랩 소요 시 소프트 16랩(0.0104), 미디엄 25랩(0.0066), 하드 32랩(0.0052) 소모
+                let wearRate = d.tyreType === 'S' ? 0.0104 : d.tyreType === 'M' ? 0.0066 : 0.0052;
+                
+                if (d.paceMode === 'Push') {
+                    d.battery = Math.max(0, d.battery - 0.6);
+                    d.tyreWear = Math.max(0, d.tyreWear - (wearRate * 1.8));
+                } else {
+                    d.battery = Math.min(100, d.battery + 0.4);
+                    d.tyreWear = Math.max(0, d.tyreWear - wearRate);
+                }
+
+                let tyreBonus = 0;
+                if (d.tyreType === 'S') tyreBonus = -2.2;      
+                else if (d.tyreType === 'M') tyreBonus = -1.4; 
+                else if (d.tyreType === 'H') tyreBonus = 0.0;  
+
+                let pace = baseLapTime + d.performance + tyreBonus;
+                if(d.paceMode === 'Push' && d.battery > 0) pace -= 1.4;
+                if(d.tyreWear < 40) pace += (40 - d.tyreWear) * 0.3; 
+
+                d.progress += dt / pace;
+                let currentDriverLap = Math.floor(d.progress);
+
+                let idx = sorted.indexOf(d);
+                if(idx > 0) {
+                    let ahead = sorted[idx-1];
+                    let gap = (ahead.progress - d.progress) * baseLapTime;
+                    
+                    if(gap > 0 && gap < 0.08) { 
+                        let dPower = (d.paceMode === 'Push' ? 1.3 : 1.0) * (d.tyreWear / 100);
+                        let aPower = (ahead.paceMode === 'Push' ? 1.2 : 1.0) * (ahead.tyreWear / 100);
+                        
+                        if((dPower > aPower * 1.08) && Math.random() < 0.004) {
+                            d.progress = ahead.progress + 0.0015;
+                            addCommentary(`[치열한 돌파] 치열한 기차를 뚫고 ${d.id} 선수가 마침내 ${ahead.id}를 추월해냅니다!`);
+                        }
+                    }
+                }
+
+                if(d.isPlayer && currentDriverLap > d.lastRecordedLap && currentDriverLap <= totalLaps) {
+                    let pIdx = playerDrivers.findIndex(pd => pd.id === d.id);
+                    if(pIdx !== -1) {
+                        telemetryHistory.tyre[pIdx].push({ lap: currentDriverLap, val: d.tyreWear });
+                        telemetryHistory.ers[pIdx].push({ lap: currentDriverLap, val: d.battery });
+                    }
+                    d.lastRecordedLap = currentDriverLap;
+                }
+
+                if(d.isPlayer && d.id === playerDrivers[0].id && currentDriverLap > currentLap) {
+                    currentLap = currentDriverLap;
+                    if(currentLap <= totalLaps) {
+                        document.getElementById('lap-counter').innerText = `LAP ${currentLap} / ${totalLaps}`;
+                    } else {
+                        isLive = false; finishRace();
+                    }
+                }
+
+                let lapProg = d.progress % 1.0;
+                if(d.pitRequest && lapProg > 0.96) {
+                    d.pitRequest = false;
+                    if(d.isPlayer) {
+                        triggerPlayerPitMenu(d);
+                    } else {
+                        d.status = 'Pitting'; 
+                        d.pitTimer = 10.0;
+                        d.tyreWear = 100; 
+                        // AI도 수정된 컴파운드 마모율 기준에 입각해 전체 컴파운드(S/M/H)를 전략적으로 선택
+                        d.tyreType = ['S', 'M', 'H'][Math.floor(Math.random() * 3)]; 
+                        addCommentary(`${d.id} 선수가 타이어 리프레시를 위해 피트로 들어옵니다.`);
+                    }
+                }
+            });
+
+            updateUI();
+            if(now - lastStandingsUpdate > 600) {
+                renderStandings();
+                lastStandingsUpdate = now;
+            }
+        }
+
+        function updateUI() {
+            playerDrivers.forEach(pd => {
+                const d = drivers.find(drv => drv.id === pd.id);
+                if(!d) return;
+
+                document.getElementById(`txt-tyre-${d.id}`).innerText = `${Math.floor(d.tyreWear)}%`;
+                document.getElementById(`txt-ers-${d.id}`).innerText = `${Math.floor(d.battery)}%`;
+                const tFill = document.getElementById(`fill-tyre-${d.id}`);
+                tFill.style.width = `${d.tyreWear}%`;
+                tFill.style.background = d.tyreWear < 30 ? "#ef4444" : d.tyreWear < 60 ? "#eab308" : "#00ff66";
+                document.getElementById(`fill-ers-${d.id}`).style.width = `${d.battery}%`;
+                
+                let badge = document.getElementById(`badge-${d.id}`);
+                if(badge) {
+                    badge.className = `badge ${d.tyreType}`;
+                    badge.innerText = d.tyreType;
+                }
+            });
+            
+            drawTelemetryGraph("svg-tyre-p1", telemetryHistory.tyre[0], 0, "tyre");
+            drawTelemetryGraph("svg-ers-p1", telemetryHistory.ers[0], 0, "ers");
+            drawTelemetryGraph("svg-tyre-p2", telemetryHistory.tyre[1], 1, "tyre");
+            drawTelemetryGraph("svg-ers-p2", telemetryHistory.ers[1], 1, "ers");
+        }
+
+        function drawStaticGrid(svgId) {
+            const svg = document.getElementById(svgId);
+            svg.innerHTML = ""; 
+            setTimeout(() => {
+                const w = svg.clientWidth;
+                const h = svg.clientHeight;
+                
+                for(let pct of [25, 50, 75]) {
+                    let y = h - (pct / 100) * h;
+                    let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute("x1", 0); line.setAttribute("y1", y); line.setAttribute("x2", w); line.setAttribute("y2", y);
+                    line.setAttribute("class", "grid-line");
+                    svg.appendChild(line);
+                }
+
+                for(let l = 10; l < totalLaps; l += 10) {
+                    let x = ((l - 1) / (totalLaps - 1)) * w;
+                    let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute("x1", x); line.setAttribute("y1", 0); line.setAttribute("x2", x); line.setAttribute("y2", h);
+                    line.setAttribute("class", "grid-line");
+                    svg.appendChild(line);
+
+                    let label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    label.setAttribute("x", x + 2); label.setAttribute("y", h - 4);
+                    label.setAttribute("class", "axis-label");
+                    label.textContent = `L${l}`;
+                    svg.appendChild(label);
+                }
+            }, 100);
+        }
+
+        function drawTelemetryGraph(svgId, pointsList, pIdx, type) {
+            const svg = document.getElementById(svgId);
+            const existingLines = svg.querySelectorAll('.chart-line');
+            existingLines.forEach(l => l.remove());
+
+            if(pointsList.length < 1) return;
+
+            const w = svg.clientWidth;
+            const h = svg.clientHeight;
+
+            let tempPoints = pointsList.map(pt => {
+                let x = ((pt.lap - 1) / (totalLaps - 1)) * w;
+                let y = h - (pt.val / 100) * h;
+                return {x, y};
+            });
+
+            if(isLive && playerDrivers[pIdx]) {
+                const d = drivers.find(drv => drv.id === playerDrivers[pIdx].id);
+                if(d && d.status === 'Track') {
+                    let currentExactLap = d.progress;
+                    if(currentExactLap <= totalLaps) {
+                        let x = ((currentExactLap - 1) / (totalLaps - 1)) * w;
+                        let currentVal = type === "tyre" ? d.tyreWear : d.battery;
+                        let y = h - (currentVal / 100) * h;
+                        tempPoints.push({x, y});
+                    }
+                }
+            }
+
+            let pathString = "";
+            if (tempPoints.length > 0) {
+                pathString = `M ${tempPoints[0].x} ${tempPoints[0].y}`;
+                for (let i = 1; i < tempPoints.length; i++) {
+                    let cpX = (tempPoints[i - 1].x + tempPoints[i].x) / 2;
+                    pathString += ` S ${cpX} ${tempPoints[i-1].y}, ${tempPoints[i].x} ${tempPoints[i].y}`;
+                }
+            }
+
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", pathString);
+            path.setAttribute("class", "chart-line");
+            path.setAttribute("stroke", graphColors[pIdx]); 
+            svg.appendChild(path);
+        }
+
+        function renderStandings() {
+            let sorted = [...drivers].sort((a,b) => b.progress - a.progress);
+            const tbody = document.getElementById('standings-body');
+            tbody.innerHTML = "";
+            sorted.forEach((d, i) => {
+                let gap = i === 0 ? "LEADER" : `+${Math.max(0.01, (sorted[i-1].progress - d.progress) * baseLapTime).toFixed(2)}s`;
+                if(d.status === 'Pitting') gap = "PITTING";
+                const row = document.createElement('tr');
+                if(d.isPlayer) row.style.background = "rgba(225,6,0,0.15)";
+                row.innerHTML = `<td>${i+1}</td><td style="background:${d.color};"></td><td>${d.id}</td>
+                <td><span class="badge ${d.tyreType}">${d.tyreType}</span></td><td style="text-align:right; color:var(--accent-gold);">${gap}</td>`;
+                tbody.appendChild(row);
+            });
+        }
+
+        function addCommentary(txt) {
+            const box = document.getElementById('commentary-box');
+            box.innerHTML = `<div>[LAP ${currentLap}] ${txt}</div>` + box.innerHTML;
+        }
+
+        function finishRace() {
+            addCommentary("체커드 플래그! 50랩 경기가 모두 종료되었습니다.");
+            alert("CHECKERED FLAG! 50 Laps Race Completed successfully.");
+        }
+
+        window.onload = initGame;
+        window.onresize = () => { 
+            ["svg-tyre-p1", "svg-ers-p1", "svg-tyre-p2", "svg-ers-p2"].forEach(id => drawStaticGrid(id));
+        };
+    </script>
+</body>
+</html>
